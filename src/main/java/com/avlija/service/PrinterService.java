@@ -1,5 +1,6 @@
 package com.avlija.service;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -7,16 +8,30 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
-import java.util.Collections;
 
 @Service
 public class PrinterService {
 
-    // ESC/POS control codes
+    @Value("${printer.enabled:true}")
+    private boolean printerEnabled;
+
+    @Value("${printer.model:epson-tm-t88iv}")
+    private String printerModel;
+
+    @Value("${printer.width:80}")
+    private int printerWidth;
+
+    @Value("${printer.papercut:true}")
+    private boolean paperCut;
+
     private static final byte ESC = 27;
     private static final byte GS = 29;
 
     public byte[] generateReceipt(List<Map<String, Object>> items, double total, String date, int invoiceNumber) {
+        if (!printerEnabled) {
+            return new byte[0];
+        }
+
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
 
         try {
@@ -61,12 +76,13 @@ public class PrinterService {
 
             // Items
             for (Map<String, Object> item : items) {
+                String articleId = item.get("articleid").toString();
                 String name = (String) item.get("articlename");
                 double qty = Double.parseDouble(item.get("total_qty").toString());
                 double price = Double.parseDouble(item.get("total_price").toString());
                 double itemTotal = Double.parseDouble(item.get("total").toString());
 
-                baos.write(formatTableRow(name, qty, price, itemTotal).getBytes(StandardCharsets.UTF_8));
+                baos.write(formatTableRow(articleId, name, qty, price, itemTotal).getBytes(StandardCharsets.UTF_8));
             }
 
             // Solid line
@@ -86,8 +102,10 @@ public class PrinterService {
             baos.write("Hvala na poseti!\n".getBytes(StandardCharsets.UTF_8));
             baos.write("★ Dodjite nam ponovo ★\n".getBytes(StandardCharsets.UTF_8));
 
-            // Cut paper
-            baos.write(new byte[]{GS, 'V', 65, 0});
+            // Cut paper (if enabled)
+            if (paperCut) {
+                baos.write(new byte[]{GS, 'V', 65, 0});
+            }
 
             return baos.toByteArray();
 
@@ -102,7 +120,7 @@ public class PrinterService {
     }
 
     private String formatMeta(String label, String value) {
-        int totalWidth = 40; // 80mm / 2 chars per mm
+        int totalWidth = printerWidth / 2; // 80mm = 40 chars
         int labelWidth = label.length();
         int spaces = totalWidth - labelWidth - value.length();
         return label + repeatString(" ", Math.max(1, spaces)) + value + "\n";
@@ -112,28 +130,28 @@ public class PrinterService {
         return String.format("%-24s %6s %6s %6s\n", "Artikal", "Kol", "Cena", "Ukupno");
     }
 
-    private String formatTableRow(String name, double qty, double price, double total) {
+    private String formatTableRow(String articleId, String name, double qty, double price, double total) {
+        String fullName = articleId + "." + name;
         String qtyStr = String.format("%.0f", qty);
         String priceStr = String.format("%.2f", price).replace('.', ',');
         String totalStr = String.format("%.2f", total).replace('.', ',');
 
-        // Truncate name to fit 80mm
-        if (name.length() > 24) {
-            name = name.substring(0, 24);
+        // Truncate name to fit 80mm (24 chars max)
+        if (fullName.length() > 24) {
+            fullName = fullName.substring(0, 24);
         }
 
-        return String.format("%-24s %6s %6s %6s\n", name, qtyStr, priceStr, totalStr);
+        return String.format("%-24s %6s %6s %6s\n", fullName, qtyStr, priceStr, totalStr);
     }
 
     private String dashedLine() {
-        return repeatString("-", 40) + "\n";
+        return repeatString("-", printerWidth / 2) + "\n";
     }
 
     private String solidLine() {
-        return repeatString("=", 40) + "\n";
+        return repeatString("=", printerWidth / 2) + "\n";
     }
 
-    // Java 8 compatible replacement for String.repeat()
     private String repeatString(String str, int count) {
         if (count <= 0) {
             return "";

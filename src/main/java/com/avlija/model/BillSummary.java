@@ -11,6 +11,9 @@ public class BillSummary {
     @JsonProperty("articlename")
     private String articleName;
 
+    @JsonProperty("articlecode")
+    private String articleCode;
+
     @JsonProperty("total_qty")
     private BigDecimal totalQty;
 
@@ -27,6 +30,9 @@ public class BillSummary {
 
     public String getArticleName() { return articleName; }
     public void setArticleName(String articleName) { this.articleName = articleName; }
+
+    public String getArticleCode() { return articleCode; }
+    public void setArticleCode(String articleCode) { this.articleCode = articleCode; }
 
     public BigDecimal getTotalQty() { return totalQty; }
     public void setTotalQty(BigDecimal totalQty) { this.totalQty = totalQty; }

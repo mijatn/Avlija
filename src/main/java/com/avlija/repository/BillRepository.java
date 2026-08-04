@@ -24,12 +24,13 @@ public class BillRepository {
 
     public List<BillSummary> getSummary(String targetDate, int waiterId, List<Integer> billNumbers) {
         String placeholders = String.join(",", Collections.nCopies(billNumbers.size(), "?"));
-        String sql = "SELECT bd.articleid, bd.articlename, SUM(bd.quantity) AS total_qty, " +
+        String sql = "SELECT bd.articleid, bd.articlename, a.code AS article_code, SUM(bd.quantity) AS total_qty, " +
                 "bd.price AS total_price, SUM(bd.quantity * bd.price) AS total " +
                 "FROM avlija.dbo.bill b " +
                 "INNER JOIN avlija.dbo.billdetails bd ON b.id = bd.billid " +
+                "INNER JOIN avlija.dbo.article a ON a.id = bd.articleid " +
                 "WHERE b.ddate = ? AND b.waiterid = ? AND b.[number] IN (" + placeholders + ") " +
-                "GROUP BY bd.articleid, bd.articlename, bd.price";
+                "GROUP BY bd.articleid, bd.articlename, a.code, bd.price";
 
         Object[] params = new Object[billNumbers.size() + 2];
         params[0] = targetDate;
@@ -41,6 +42,7 @@ public class BillRepository {
             BillSummary b = new BillSummary();
             b.setArticleId(rs.getInt("articleid"));
             b.setArticleName(rs.getString("articlename"));
+            b.setArticleCode(rs.getString("article_code"));
             b.setTotalQty(rs.getBigDecimal("total_qty"));
             b.setTotalPrice(rs.getBigDecimal("total_price"));
             b.setTotal(rs.getBigDecimal("total"));
@@ -88,18 +90,20 @@ public class BillRepository {
 
     public List<BillSummary> getSummaryByIds(List<Integer> billIds) {
         String placeholders = String.join(",", Collections.nCopies(billIds.size(), "?"));
-        String sql = "SELECT bd.articleid, bd.articlename, SUM(bd.quantity) AS total_qty, " +
+        String sql = "SELECT bd.articleid, bd.articlename, a.code AS article_code, SUM(bd.quantity) AS total_qty, " +
                 "bd.price AS total_price, SUM(bd.quantity * bd.price) AS total " +
                 "FROM avlija.dbo.bill b " +
                 "INNER JOIN avlija.dbo.billdetails bd ON b.id = bd.billid " +
+                "INNER JOIN avlija.dbo.article a ON a.id = bd.articleid " +
                 "WHERE b.id IN (" + placeholders + ") " +
-                "GROUP BY bd.articleid, bd.articlename, bd.price";
+                "GROUP BY bd.articleid, bd.articlename, a.code, bd.price";
         Object[] params = billIds.stream().map(id -> (Object) id).toArray();
         log.debug("Executing bill summary by IDs: {}", billIds);
         return jdbc.query(sql, params, (rs, rowNum) -> {
             BillSummary b = new BillSummary();
             b.setArticleId(rs.getInt("articleid"));
             b.setArticleName(rs.getString("articlename"));
+            b.setArticleCode(rs.getString("article_code"));
             b.setTotalQty(rs.getBigDecimal("total_qty"));
             b.setTotalPrice(rs.getBigDecimal("total_price"));
             b.setTotal(rs.getBigDecimal("total"));

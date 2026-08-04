@@ -17,7 +17,7 @@ async function openInvoice(data, date, bills, invoiceNumber) {
     <style>
         @page {
             size: 80mm auto;
-            margin: 4mm 0;
+            margin: 4mm 3mm;
         }
 
         * {
@@ -31,9 +31,8 @@ async function openInvoice(data, date, bills, invoiceNumber) {
             font-size: 9pt;
             color: #000;
             background: #fff;
-            width: 80mm;
-            margin: 0 auto;
-            padding: 0 3mm;
+            margin: 0;
+            padding: 0;
         }
 
         .restaurant-name {
@@ -116,8 +115,7 @@ async function openInvoice(data, date, bills, invoiceNumber) {
 
         @media print {
             html, body {
-                width: 80mm;
-                margin: 0 auto;
+                margin: 0;
             }
         }
     </style>
@@ -143,7 +141,7 @@ async function openInvoice(data, date, bills, invoiceNumber) {
         <tbody>
             ${data.map(row => `
                 <tr>
-                    <td class="name">${row.articlename}</td>
+                    <td class="name">${row.articlecode}.${row.articlename}</td>
                     <td class="right">${formatNum(row.total_qty)}</td>
                     <td class="right">${formatNum(row.total_price)}</td>
                     <td class="right">${formatNum(row.total)}</td>
@@ -195,4 +193,193 @@ async function openInvoice(data, date, bills, invoiceNumber) {
     } catch (err) {
         console.log('Printer endpoint not available, using browser print only');
     }
+}
+
+function openInvoiceA4(invoiceNumber, invoiceDate, items, billCount) {
+    const totalPrice = items.reduce((sum, r) => sum + Number(r.total || 0), 0);
+    const now = new Date();
+    const time = now.toTimeString().split(' ')[0];
+    const printDate = now.toLocaleDateString('sr-Latn-RS');
+
+    const rows = items.map(r => `
+        <tr>
+            <td>${r.articlecode}</td>
+            <td>${r.articlename}</td>
+            <td class="right">${formatNum(r.total_qty)}</td>
+            <td class="right">${formatNum(r.total_price)}</td>
+            <td class="right">${formatNum(r.total)}</td>
+        </tr>
+    `).join('');
+
+    const html = `
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+    <meta charset="UTF-8">
+    <title>Grupni račun #${invoiceNumber} — Avlija</title>
+    <style>
+@page {
+    size: A4 portrait;
+    margin: 10mm;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    background: #fff;
+    font-family: Helvetica, Arial, sans-serif;
+    color: #000;
+}
+
+/* Printable area */
+.page {
+    width: 190mm;          /* 210 - 2×10mm */
+    margin: 0 auto;
+    padding: 0 10mm;       /* extra 1 cm inside */
+}
+
+.header {
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+.restaurant-name {
+    font-size: 30pt;
+    font-weight: bold;
+    letter-spacing: 5px;
+    margin: 0;
+}
+
+.restaurant-sub {
+    margin-top: 4px;
+    font-size: 11pt;
+}
+
+.divider {
+    border: 0;
+    border-top: 2px solid #000;
+    margin: 14px 0;
+}
+
+.meta-block {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11pt;
+    margin-bottom: 6px;
+}
+
+.label {
+    color: #555;
+    font-weight: bold;
+}
+
+.section-title {
+    font-size: 15pt;
+    font-weight: bold;
+    margin: 18px 0 10px;
+    border-bottom: 1px solid #000;
+    padding-bottom: 4px;
+}
+
+table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+th,
+td {
+    border: 1px solid #666;
+    padding: 6px;
+    font-size: 10pt;
+    vertical-align: top;
+}
+
+th {
+    background: #f2f2f2;
+}
+
+.right {
+    text-align: right;
+}
+
+tfoot td {
+    font-weight: bold;
+    font-size: 11pt;
+}
+
+.footer {
+    margin-top: 25px;
+    text-align: center;
+    font-size: 10pt;
+    color: #555;
+}
+
+@media print {
+
+    html,
+    body {
+        width: 210mm;
+        height: 297mm;
+    }
+
+    .page {
+        width: 190mm;
+        margin: 0 auto;
+    }
+}
+    </style>
+</head>
+<body>
+    <div class="page">
+        <div class="restaurant-name">AVLIJA</div>
+        <div class="restaurant-sub">Kafana &middot; Guča, Srbija</div>
+    </div>
+    <hr class="divider">
+    <div class="meta-block">
+        <span><span class="label">Datum:</span>${invoiceDate}</span>
+        <span><span class="label">Vreme štampe:</span>${printDate} ${time}</span>
+    </div>
+    <div class="meta-block">
+        <span><span class="label">Broj računa:</span>#${invoiceNumber}</span>
+        <span><span class="label">Broj vezanih računa:</span>${billCount}</span>
+    </div>
+
+    <div class="section-title">Specifikacija artikala</div>
+    <table>
+        <thead>
+            <tr>
+                <th style="width:12%;">Šifra Artikla</th>
+                <th style="width:43%;">Naziv Artikla</th>
+                <th class="right" style="width:12%;">Količina</th>
+                <th class="right" style="width:15%;">Cena</th>
+                <th class="right" style="width:18%;">Ukupno</th>
+            </tr>
+        </thead>
+        <tbody>
+            ${rows}
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="4" class="right">UKUPNO:</td>
+                <td class="right">${formatNum(totalPrice)} RSD</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <div class="footer">Hvala na poseti!</div>
+    <script>
+        window.onload = function() { window.print(); }
+    <\/script>
+</body>
+</html>`;
+
+    const win = window.open('', '_blank');
+    win.document.write(html);
+    win.document.close();
 }

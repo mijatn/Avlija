@@ -838,7 +838,7 @@
             const body = document.getElementById('resultBody');
             body.innerHTML = '';
             data.forEach(row => {
-                body.innerHTML += `<tr><td>${row.articleid}</td><td>${row.articlename}</td><td>${formatNum(row.total_qty)}</td><td>${formatNum(row.total_price)}</td><td>${formatNum(row.total)}</td></tr>`;
+                body.innerHTML += `<tr><td>${row.articlecode ?? ''}</td><td>${row.articlename}</td><td>${formatNum(row.total_qty)}</td><td>${formatNum(row.total_price)}</td><td>${formatNum(row.total)}</td></tr>`;
             });
             const grandTotal = data.reduce((sum, r) => sum + Number(r.total), 0);
             body.innerHTML += `<tr style="font-weight:bold;border-top:2px solid #aaa;"><td colspan="4" style="text-align:right;">UKUPNO:</td><td>${formatNum(grandTotal)}</td></tr>`;
@@ -874,10 +874,28 @@
         }
     }
 
-    async function printInvoice() {
-        if (!invoiceSaved) await saveInvoice();
-        openInvoice(lastData, lastDate, lastBills, currentInvoiceNumber);
+async function printInvoice() {
+    if (!invoiceSaved) await saveInvoice();
+
+    // Reload summary from the saved bill IDs to ensure it matches the A4 print
+    const params = new URLSearchParams();
+    billEntries.forEach(e => params.append("bill_ids", e.id));
+
+    try {
+        const res = await fetch(`${API_BASE}/bills/summary-by-ids?${params}`);
+        const summary = await res.json();
+
+        openInvoiceA4(
+            currentInvoiceNumber,
+            lastDate,
+            summary,
+            billEntries.length
+        );
+    } catch (err) {
+        console.error("printInvoice error:", err);
+        showModal("Greška pri učitavanju računa za štampu.", "⚠️");
     }
+}
 
     // ── TAB 2: PREGLED RAČUNA ──────────────────────────────────────
     let selectedInvoice = null;
@@ -1079,10 +1097,20 @@
 
     async function pregledPrint() {
         if (!selectedInvoice) return;
-        if (pregledLastData.length === 0) { showModal('Učitajte račun pre štampanja.', 'ℹ️'); return; }
-        const invoiceNumber = selectedInvoice.number;
-        if (editMode) await pregledSave(); // only save if user was editing
-        openInvoice(pregledLastData, pregledLastDate, pregledBillNumbers.join(', '), invoiceNumber);
+        if (pregledBillEntries.length === 0) { showModal('Nema odabranih računa.', '📋'); return; }
+        if (editMode) await pregledSave();
+
+        try {
+            const params = new URLSearchParams();
+            pregledBillEntries.forEach(e => params.append("bill_ids", e.id));
+            const res = await fetch(`${API_BASE}/bills/summary-by-ids?${params}`);
+            const summary = await res.json();
+            const invoiceDate = fmtDate(selectedInvoice.ddate.toString().split('T')[0]);
+            openInvoiceA4(selectedInvoice.number, invoiceDate, summary, pregledBillEntries.length);
+        } catch (err) {
+            console.error('pregledPrint error:', err);
+            showModal('Greška pri učitavanju računa za štampu.', '⚠️');
+        }
     }
 
     async function deleteInvoice() {
