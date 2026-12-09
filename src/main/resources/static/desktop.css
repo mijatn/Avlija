@@ -76,8 +76,6 @@
         background: white;
     }
 
-    #targetDate { width: 150px; }
-
     .row-bottom {
         display: flex;
         align-items: flex-start;

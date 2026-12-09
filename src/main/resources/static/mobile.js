@@ -24,6 +24,18 @@
 
     async function mNovoClick() {
         if (hasSelectedBills() && !(await showConfirm(UNSAVED_MSG, 'Nastavi', '❓'))) return;
+        // New grouping = current business day: re-read the open night audit in case
+        // it rolled over while this page stayed open (manual date changes go via
+        // onKasDateChange → mNovo directly and are left untouched).
+        try {
+            const res = await fetch(`${API_BASE}/bills/active-audit`);
+            const data = await res.json();
+            if (data.date) {
+                const el = document.getElementById('mKasDate');
+                el.value = data.date;
+                el.dataset.prev = data.date;
+            }
+        } catch (err) {}
         mNovo();
     }
 

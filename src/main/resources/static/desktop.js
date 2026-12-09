@@ -13,14 +13,13 @@
 
     async function openWaiterPicker() {
         const date = document.getElementById('kasDate').value;
-        const racunDate = document.getElementById('targetDate').value;
         if (!date) { showModal('Prvo izaberite datum kase.', 'ℹ️'); return; }
         const list = document.getElementById('waiterPickerList');
         document.getElementById('waiterPickerDate').textContent = fmtDate(date);
         list.innerHTML = '<span style="color:#999;font-size:13px;">Učitavanje…</span>';
         document.getElementById('waiterPickerOverlay').classList.add('visible');
         try {
-            const res = await fetch(`${API_BASE}/bills/waiters?target_date=${date}${racunDate ? `&racun_date=${racunDate}` : ''}`);
+            const res = await fetch(`${API_BASE}/bills/waiters?target_date=${date}`);
             const data = await res.json();
             list.innerHTML = '';
             if (!data.waiters || data.waiters.length === 0) {
@@ -53,7 +52,6 @@
 
     async function openBillPicker() {
         const date = document.getElementById('kasDate').value;
-        const racunDate = document.getElementById('targetDate').value;
         const waiterId = document.getElementById('waiterId').value.trim();
         if (!date) { showModal('Prvo izaberite datum kase.', 'ℹ️'); return; }
         if (!waiterId) { showModal('Prvo unesite ili izaberite konobara.', 'ℹ️'); return; }
@@ -75,11 +73,10 @@
     // A silent refresh keeps the old list on a network error instead of replacing it with an error.
     async function loadBillPicker(reportError) {
         const date = document.getElementById('kasDate').value;
-        const racunDate = document.getElementById('targetDate').value;
         const waiterId = document.getElementById('waiterId').value.trim();
         const list = document.getElementById('billPickerList');
         try {
-            const res = await fetch(`${API_BASE}/bills/by-waiter?target_date=${date}&waiter_id=${waiterId}${racunDate ? `&racun_date=${racunDate}` : ''}&client_id=${CLIENT_ID}`);
+            const res = await fetch(`${API_BASE}/bills/by-waiter?target_date=${date}&waiter_id=${waiterId}&client_id=${CLIENT_ID}`);
             const data = await res.json();
             billPickerData = data.bills || [];
             renderBillPicker();
@@ -215,6 +212,18 @@
 
     async function onNoviClick() {
         if (hasSelectedBills() && !(await showConfirm(UNSAVED_MSG, 'Nastavi', '❓'))) return;
+        // A new grouping always starts on the CURRENT business day: re-read the open
+        // night audit in case it rolled over while this page stayed open.
+        try {
+            const res = await fetch(`${API_BASE}/bills/active-audit`);
+            const data = await res.json();
+            if (data.date) {
+                const kasEl = document.getElementById('kasDate');
+                kasEl.value = data.date;
+                kasEl.dataset.prev = data.date;
+                document.getElementById('pregledDate').value = data.date;
+            }
+        } catch (err) {}
         createNewInvoice();
     }
 
@@ -227,11 +236,6 @@
         kasEl.dataset.prev = kasEl.value;
         document.getElementById('waiterId').value = '';
         createNewInvoice(true);
-    }
-
-    function onTargetDateChange() {
-        // Do not clear selected bills or reset the invoice when only
-        // the račun date changes - bills from different ddate/waiter may be grouped.
     }
 
     async function loadMaxDate() {
@@ -255,13 +259,6 @@
                 }
             } catch (err) {}
         }
-        try {
-            const res = await fetch(`${API_BASE}/bills/max-date`);
-            const data = await res.json();
-            if (data.max_date) {
-                document.getElementById('targetDate').value = data.max_date.split('T')[0];
-            }
-        } catch (err) {}
         if (!kasEl.value) kasEl.value = new Date().toISOString().split('T')[0];
         kasEl.dataset.prev = kasEl.value;
         await createNewInvoice(true);
@@ -280,7 +277,16 @@
         }
     }
 
-    function handleBillKey(e) { if (e.key === 'Enter') { e.preventDefault(); addBill(); } }
+    // Enter — or Tab while a bill number is typed — adds the bill, exactly like
+    // clicking "+ Dodaj". Tab on an empty/invalid field still moves focus so the
+    // keyboard isn't trapped in the input.
+    function handleBillKey(e) {
+        if (e.key === 'Enter') { e.preventDefault(); addBill(); return; }
+        if (e.key === 'Tab') {
+            const val = document.getElementById('billInput').value.trim();
+            if (val && !isNaN(val)) { e.preventDefault(); addBill(); }
+        }
+    }
 
     async function addBill() {
         const input = document.getElementById('billInput');
@@ -293,14 +299,12 @@
         }
 
         const date = document.getElementById('kasDate').value;
-        const racunDate = document.getElementById('targetDate').value;
         const waiterId = document.getElementById('waiterId').value.trim();
         if (!waiterId) { showError('Unesite ID konobara.'); return; }
         const params = new URLSearchParams();
         params.append("target_date", date);
         params.append("waiter_id", waiterId);
         params.append("bill_numbers", num);
-        if (racunDate) params.append("racun_date", racunDate);
 
         try {
             const valRes = await fetch(`${API_BASE}/bills/validate?${params}`);
@@ -308,12 +312,12 @@
             if (valData.missing.length > 0) {
                 showError(`Račun ${num} nije pronađen za datum ${fmtDate(date)} konobar ${waiterId}.`);
             } else {
-                const linkRes = await fetch(`${API_BASE}/bills/check-linked?target_date=${date}&waiter_id=${waiterId}&bill_number=${num}${racunDate ? `&racun_date=${racunDate}` : ''}`);
+                const linkRes = await fetch(`${API_BASE}/bills/check-linked?target_date=${date}&waiter_id=${waiterId}&bill_number=${num}`);
                 const linkData = await linkRes.json();
                 if (linkData.invoice_number !== null) {
                     showError(`Račun ${num} je već u grupnom računu ${linkData.invoice_number} za datum ${fmtDate(date)}.`);
                 } else {
-                    const resolveRes = await fetch(`${API_BASE}/bills/resolve?target_date=${date}&waiter_id=${waiterId}&bill_number=${num}${racunDate ? `&racun_date=${racunDate}` : ''}`);
+                    const resolveRes = await fetch(`${API_BASE}/bills/resolve?target_date=${date}&waiter_id=${waiterId}&bill_number=${num}`);
                     const resolveData = await resolveRes.json();
                     if (!(await lockBill(resolveData.id))) {
                         showError(BILL_IN_USE_MSG(num));
@@ -608,7 +612,14 @@ async function printInvoice() {
         }
     }
 
-    function handlePregledBillKey(e) { if (e.key === 'Enter') { e.preventDefault(); addPregledBill(); } }
+    // Same as the main input: Enter or Tab (with a number typed) = "+ Dodaj".
+    function handlePregledBillKey(e) {
+        if (e.key === 'Enter') { e.preventDefault(); addPregledBill(); return; }
+        if (e.key === 'Tab') {
+            const val = document.getElementById('pregledBillInput').value.trim();
+            if (val && !isNaN(val)) { e.preventDefault(); addPregledBill(); }
+        }
+    }
 
     // Inline message under the edit-bills inputs (empty text hides it)
     function showPregledEditError(msg) {
