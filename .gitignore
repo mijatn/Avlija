@@ -31,4 +31,15 @@ build/
 
 ### VS Code ###
 .vscode/
+src/main/resources/static/config.js
+
+### Local secrets / runtime ###
+avlija.p12
+logs/
 .env
+application-local.properties
+
+### Build / packaging artifacts ###
+*.jar
+Avlija.zip
+ai-coding-tools/

@@ -1,0 +1,261 @@
+    * { box-sizing: border-box; }
+    body { font-family: sans-serif; padding: 12px; background: #f9f9f9; margin: 0; }
+
+    .m-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 16px;
+    }
+    .m-header h2 { font-size: 20px; margin: 0; color: #1565c0; flex: 1; }
+    .m-header .btn-desktop {
+        padding: 8px 14px;
+        font-size: 13px;
+        background: #666;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+    .m-header .btn-desktop:hover { background: #444; }
+
+    .m-kas-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: #fff;
+        border: 2px solid #1565c0;
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin-bottom: 14px;
+        font-size: 15px;
+        font-weight: bold;
+    }
+    .m-kas-row input {
+        flex: 1;
+        padding: 8px;
+        font-size: 15px;
+        border: 1px solid #bbb;
+        border-radius: 6px;
+    }
+
+    .m-scanned-info {
+        display: none;
+        background: #f0f4ff;
+        border-radius: 8px;
+        padding: 12px;
+        margin-bottom: 14px;
+        font-size: 15px;
+    }
+    .m-scanned-info strong { color: #1565c0; }
+
+    .m-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        min-height: 50px;
+        background: white;
+        border: 2px solid #1565c0;
+        border-radius: 10px;
+        padding: 10px;
+        margin-bottom: 16px;
+        align-items: center;
+    }
+    .m-tag {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: #e8f0fe;
+        border: 1px solid #a8c4f0;
+        color: #2a5db0;
+        font-size: 15px;
+        font-weight: bold;
+        padding: 8px 12px;
+        border-radius: 20px;
+    }
+    .m-tag .remove {
+        font-size: 18px;
+        cursor: pointer;
+        color: #888;
+        line-height: 1;
+        padding: 0 4px;
+    }
+    .m-tag .remove:hover { color: #c00; }
+    .m-tag .remove { padding: 8px 10px; margin: -8px -6px -8px 0; }   /* larger touch target */
+    .m-tags-empty { color: #aaa; font-size: 13px; }
+
+    .m-total-box {
+        background: white;
+        border: 2px solid #1565c0;
+        border-radius: 12px;
+        padding: 18px 20px;
+        text-align: center;
+        margin-bottom: 20px;
+        display: none;
+    }
+    .m-total-label { font-size: 13px; color: #666; margin-bottom: 4px; }
+    .m-total-value { font-size: 36px; font-weight: bold; color: #1565c0; }
+
+    .m-actions { display: flex; flex-direction: column; gap: 10px; }
+    .m-btn-scan {
+        padding: 16px;
+        font-size: 18px;
+        background: #00796b;
+        color: white;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: bold;
+        width: 100%;
+    }
+    .m-btn-scan:hover { background: #00695c; }
+    .m-btn-scan:disabled { background: #aaa; cursor: not-allowed; }
+
+    .m-btn-save {
+        padding: 14px;
+        font-size: 16px;
+        background: #6a1b9a;
+        color: white;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: bold;
+        width: 100%;
+        display: none;
+    }
+    .m-btn-save:hover { background: #4a148c; }
+    .m-btn-save:disabled { background: #2e7d32; cursor: not-allowed; }
+
+    .m-btn-novo {
+        padding: 14px;
+        font-size: 16px;
+        background: #1565c0;
+        color: white;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: bold;
+        width: 100%;
+    }
+    .m-btn-novo:hover { background: #0d47a1; }
+
+    .m-error { color: #c62828; font-size: 13px; margin-bottom: 10px; display: none; font-weight: bold; }
+    .m-success { color: #2e7d32; font-size: 13px; margin-bottom: 10px; display: none; font-weight: bold; }
+
+    /* CAMERA OVERLAY */
+    .camera-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: #000;
+        z-index: 2000;
+        flex-direction: column;
+    }
+    .camera-overlay.visible { display: flex; }
+
+    #cameraVideo {
+        flex: 1;
+        width: 100%;
+        object-fit: cover;
+    }
+
+    .camera-controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-around;
+        padding: 16px 20px;
+        background: #111;
+        gap: 12px;
+    }
+
+    .btn-capture {
+        width: 70px; height: 70px;
+        border-radius: 50%;
+        background: white;
+        border: 5px solid #aaa;
+        cursor: pointer;
+        font-size: 28px;
+        display: flex; align-items: center; justify-content: center;
+    }
+    .btn-capture:active { background: #ddd; }
+    .btn-capture:disabled { background: #666; cursor: not-allowed; }
+
+    .btn-cam-close {
+        padding: 12px 18px;
+        background: #c62828;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 15px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+    .btn-cam-close:hover { background: #b71c1c; }
+
+    .cam-status-bar {
+        display: none;
+        position: absolute;
+        bottom: 110px;
+        left: 0; right: 0;
+        background: rgba(0,0,0,0.7);
+        color: white;
+        text-align: center;
+        padding: 10px;
+        font-size: 15px;
+        font-weight: bold;
+        z-index: 9999;
+    }
+    .cam-status-bar.visible { display: block; }
+
+    .cam-success-bar {
+        display: none;
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        background: #2e7d32;
+        color: white;
+        text-align: center;
+        padding: 14px;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;pws
+        animation: slidein 0.3s ease;
+        z-index: 9999;
+    }
+    .cam-success-bar.visible { display: block; }
+    @keyframes slidein { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+
+    /* MODAL */
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.25);
+        z-index: 1000;
+        align-items: center;
+        justify-content: center;
+    }
+    .modal-overlay.visible { display: flex; }
+    .modal-box {
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        padding: 24px 28px;
+        max-width: 380px;
+        width: 90%;
+    }
+    .modal-icon { font-size: 22px; margin-bottom: 10px; }
+    .modal-message { font-size: 14px; color: #333; line-height: 1.5; margin-bottom: 20px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+    .modal-btn {
+        padding: 8px 20px; font-size: 14px; border: none;
+        border-radius: 6px; cursor: pointer; background: #1565c0;
+        color: white; font-weight: bold;
+    }
+    .modal-btn:hover { background: #0d47a1; }
+    .modal-btn-cancel {
+        padding: 8px 20px; font-size: 14px; border: 1px solid #ccc;
+        border-radius: 6px; cursor: pointer; background: white;
+        color: #555; font-weight: bold;
+    }
+    .modal-btn-cancel:hover { background: #f5f5f5; }

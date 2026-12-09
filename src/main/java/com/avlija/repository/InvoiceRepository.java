@@ -55,6 +55,20 @@ public class InvoiceRepository {
         }
     }
 
+    /** Bill IDs among billIds already linked to an invoice other than excludeInvoiceId (null = any invoice). */
+    public List<Integer> findBillIdsLinkedElsewhere(List<Integer> billIds, Integer excludeInvoiceId) {
+        if (billIds.isEmpty()) return java.util.Collections.emptyList();
+        StringBuilder sql = new StringBuilder("SELECT DISTINCT billid FROM avlija.dbo.invoice_bill WHERE billid IN (");
+        List<Object> params = new java.util.ArrayList<>(billIds);
+        for (int i = 0; i < billIds.size(); i++) sql.append(i == 0 ? "?" : ",?");
+        sql.append(")");
+        if (excludeInvoiceId != null) {
+            sql.append(" AND invoiceid <> ?");
+            params.add(excludeInvoiceId);
+        }
+        return jdbc.queryForList(sql.toString(), Integer.class, params.toArray());
+    }
+
     public void unlinkBills(int invoiceId) {
         log.debug("Unlinking all bills from invoice id={}", invoiceId);
         jdbc.update("DELETE FROM avlija.dbo.invoice_bill WHERE invoiceid = ?", invoiceId);

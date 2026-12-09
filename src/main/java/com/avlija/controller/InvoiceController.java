@@ -28,18 +28,20 @@ public class InvoiceController {
     public Map<String, Object> saveInvoiceByIds(
             @RequestParam("target_date") String targetDate,
             @RequestParam("bill_ids") List<Integer> billIds,
-            @RequestParam("total") double total) {
+            @RequestParam("total") double total,
+            @RequestParam(value = "client_id", required = false) String clientId) {
         log.info("POST /invoice/save-by-ids date={} total={} ids={}", targetDate, total, billIds);
-        return invoiceService.saveInvoiceWithBillIds(targetDate, billIds, total);
+        return invoiceService.saveInvoiceWithBillIds(targetDate, billIds, total, clientId);
     }
 
     @PostMapping("/update-by-ids")
     public Map<String, Object> updateInvoiceByIds(
             @RequestParam("invoice_id") int invoiceId,
             @RequestParam("bill_ids") List<Integer> billIds,
-            @RequestParam("total") double total) {
+            @RequestParam("total") double total,
+            @RequestParam(value = "client_id", required = false) String clientId) {
         log.info("POST /invoice/update-by-ids id={} total={} ids={}", invoiceId, total, billIds);
-        invoiceService.updateInvoiceWithBillIds(invoiceId, billIds, total);
+        invoiceService.updateInvoiceWithBillIds(invoiceId, billIds, total, clientId);
         Map<String, Object> result = new HashMap<>();
         result.put("invoice_id", invoiceId);
         result.put("updated", true);
