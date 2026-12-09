@@ -46,15 +46,39 @@ public class InvoiceService {
         if (heldByOthers || !linked.isEmpty()) {
             log.warn("Rejected save for invoice id={}: bills {} in use by another group (client={})", invoiceId, billIds, clientId);
             List<Integer> held = billLockService.lockedByOthers(billIds, clientId);
-            Integer first = null;
-            for (Integer id : billIds) {
-                if (held.contains(id) || linked.contains(id)) { first = id; break; }
-            }
-            Integer num = first == null ? null : billRepository.getBillNumberById(first);
-            throw new BillInUseException(num == null
-                    ? "Račun je već u upotrebi u drugom grupnom računu."
-                    : "Račun " + num + " je već u upotrebi u drugom grupnom računu.");
+            throw new BillInUseException(inUseMessage(billIds, linked, held));
         }
+    }
+
+    /**
+     * Names the grupni račun a bill is already saved in ("Račun 4 je već u grupnom računu 7 za
+     * datum 08.12.2026."). Falls back to the generic in-use text when the bill is only held live
+     * by another user, where no grupni račun exists yet to point at.
+     */
+    private String inUseMessage(List<Integer> billIds, List<Integer> linked, List<Integer> held) {
+        for (Integer id : billIds) {
+            if (!linked.contains(id)) continue;
+            Integer billNum = billRepository.getBillNumberById(id);
+            Invoice invoice = invoiceRepository.findInvoiceByBillId(id);
+            if (invoice != null && billNum != null) {
+                return "Račun " + billNum + " je već u grupnom računu " + invoice.getNumber()
+                        + (invoice.getDdate() != null ? " za datum " + fmtDate(invoice.getDdate()) : "") + ".";
+            }
+        }
+        for (Integer id : billIds) {
+            if (held.contains(id)) {
+                Integer billNum = billRepository.getBillNumberById(id);
+                return billNum == null
+                        ? "Račun je već u upotrebi u drugom grupnom računu."
+                        : "Račun " + billNum + " je već u upotrebi u drugom grupnom računu.";
+            }
+        }
+        return "Račun je već u upotrebi u drugom grupnom računu.";
+    }
+
+    /** Same layout as the frontend's fmtDate: dd.MM.yyyy */
+    private static String fmtDate(java.time.LocalDate d) {
+        return String.format("%02d.%02d.%04d", d.getDayOfMonth(), d.getMonthValue(), d.getYear());
     }
 
     /**

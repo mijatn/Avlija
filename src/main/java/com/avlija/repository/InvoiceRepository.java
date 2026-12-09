@@ -69,6 +69,16 @@ public class InvoiceRepository {
         return jdbc.queryForList(sql.toString(), Integer.class, params.toArray());
     }
 
+    /** The grupni račun (invoice) a bill is linked to, or null when it isn't linked to any. */
+    public Invoice findInvoiceByBillId(int billId) {
+        String sql = "SELECT TOP 1 i.id, i.number, i.ddate, i.total, i.paid " +
+                "FROM avlija.dbo.invoice_bill ib " +
+                "INNER JOIN avlija.dbo.invoice i ON i.id = ib.invoiceid " +
+                "WHERE ib.billid = ?";
+        List<Invoice> rows = jdbc.query(sql, this::mapInvoice, billId);
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+
     public void unlinkBills(int invoiceId) {
         log.debug("Unlinking all bills from invoice id={}", invoiceId);
         jdbc.update("DELETE FROM avlija.dbo.invoice_bill WHERE invoiceid = ?", invoiceId);

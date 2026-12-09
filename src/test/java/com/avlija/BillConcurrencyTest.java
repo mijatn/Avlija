@@ -110,8 +110,14 @@ class BillConcurrencyTest {
         assertEquals(HttpStatus.OK, first.getStatusCode());
         assertEquals(1, linkCount(4));
 
-        // reservation was released on save; the bill is now blocked because it is in an invoice
-        assertInUseMessage(save("userB", 4));
+        // reservation was released on save; the bill is now blocked because it is in an invoice,
+        // and the rejection names that grupni račun (number + date)
+        ResponseEntity<Map> rejected = save("userB", 4);
+        assertEquals(HttpStatus.CONFLICT, rejected.getStatusCode());
+        String msg = String.valueOf(rejected.getBody().get("message"));
+        assertTrue(msg.contains("Račun 4 je već u grupnom računu " + first.getBody().get("number")),
+                "message should name the grupni račun, got: " + msg);
+        assertTrue(msg.contains("za datum 08.12.2026"), "message should name the date, got: " + msg);
         assertEquals(1, linkCount(4));
         assertEquals(first.getBody().get("number"),
                 http.getForObject("/bills/check-linked?target_date=" + DATE + "&waiter_id=1&bill_number=4", Map.class).get("invoice_number"));
