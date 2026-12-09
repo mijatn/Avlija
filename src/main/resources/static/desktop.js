@@ -182,6 +182,28 @@
         el.textContent = ''; el.style.display = 'none';
     }
 
+    // When the Konobar field is left with a number typed, check that the waiter actually
+    // has bills on the selected Datum Kase and say so if not:
+    // "Konobar 99 nema račune za datum 09.08.2025."
+    async function validateWaiter() {
+        const input = document.getElementById('waiterId');
+        const waiter = input.value.trim();
+        const date = document.getElementById('kasDate').value;
+        if (!waiter || isNaN(waiter) || !date) return;
+        const msg = `Konobar ${waiter} nema račune za datum ${fmtDate(date)}.`;
+        try {
+            const res = await fetch(`${API_BASE}/bills/waiters?target_date=${date}`);
+            const data = await res.json();
+            if (input.value.trim() !== waiter) return;   // edited again while waiting: that blur wins
+            const el = document.getElementById('errorMsg');
+            if ((data.waiters || []).includes(parseInt(waiter, 10))) {
+                if (el.textContent.startsWith('Konobar ')) clearError();
+            } else {
+                showError(msg);
+            }
+        } catch (err) { /* connection problem: don't block the operator */ }
+    }
+
     function clearBills() {
         unlockBills(billEntries.map(e => e.id));
         billNumbers = []; billEntries = []; lastData = []; invoiceSaved = false;

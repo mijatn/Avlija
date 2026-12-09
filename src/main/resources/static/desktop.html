@@ -82,7 +82,7 @@
         <div class="form-group">
             <label for="waiterId">Konobar ID:</label>
             <div style="display:flex; gap:6px;">
-                <input type="number" id="waiterId" placeholder="ID konobara" style="width:120px;">
+                <input type="number" id="waiterId" placeholder="ID konobara" style="width:120px;" onblur="validateWaiter()">
                 <button type="button" class="btn-add" onclick="openWaiterPicker()" title="Izaberi konobara sa računima za izabrani datum">👤 Izaberi</button>
             </div>
         </div>
